@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NovaResume AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- PDF.js for Resume Parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+      // Initialize PDF.js worker
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              display: ['Space Grotesk', 'sans-serif'],
+            },
+            colors: {
+              brand: {
+                 dark: '#0f172a',
+                 gold: '#b49b73',
+                 blue: '#1e293b' 
+              },
+              neon: {
+                blue: '#0ea5e9',
+                purple: '#8b5cf6',
+                green: '#10b981',
+              }
+            },
+            animation: {
+              'blob': 'blob 7s infinite',
+              'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+              'fade-in': 'fadeIn 0.5s ease-out forwards',
+              'fade-in-up': 'fadeInUp 0.6s ease-out forwards',
+            },
+            keyframes: {
+              blob: {
+                '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+                '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+                '100%': { transform: 'translate(0px, 0px) scale(1)' },
+              },
+              fadeIn: {
+                '0%': { opacity: '0' },
+                '100%': { opacity: '1' },
+              },
+              fadeInUp: {
+                '0%': { opacity: '0', transform: 'translateY(20px)' },
+                '100%': { opacity: '1', transform: 'translateY(0)' },
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      body {
+        background-color: #f8fafc; /* Slate 50 */
+        color: #0f172a; /* Slate 900 */
+        transition: background-color 0.3s ease, color 0.3s ease;
+      }
+      
+      /* Dark Mode Global */
+      html.dark body {
+        background-color: #020617; /* Slate 950 */
+        color: #f8fafc;
+      }
+      
+      .glass-card {
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        transition: background 0.3s ease, border-color 0.3s ease;
+      }
+      
+      html.dark .glass-card {
+        background: rgba(15, 23, 42, 0.6); /* Slate 900/60 */
+        border: 1px solid rgba(51, 65, 85, 0.5); /* Slate 700 */
+      }
+      
+      .glass-card:hover {
+         box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+      }
+
+      /* Global Input Styles - Light */
+      input, textarea, select {
+        background-color: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      
+      input:focus, textarea:focus, select:focus {
+        border-color: #0f172a !important;
+        outline: 2px solid rgba(15, 23, 42, 0.1) !important;
+        outline-offset: 1px;
+      }
+
+      /* Global Input Styles - Dark */
+      html.dark input, html.dark textarea, html.dark select {
+        background-color: #1e293b !important; /* Slate 800 */
+        border-color: #334155 !important; /* Slate 700 */
+        color: #f8fafc !important;
+      }
+
+      html.dark input:focus, html.dark textarea:focus, html.dark select:focus {
+         border-color: #94a3b8 !important; /* Slate 400 */
+         outline: 2px solid rgba(148, 163, 184, 0.2) !important;
+      }
+      
+      /* --- PROFESSIONAL PRINT STYLING --- */
+      @media print {
+        @page {
+          margin: 0mm;
+          size: A4 portrait; /* Explicitly set portrait */
+        }
+
+        html, body {
+          width: 210mm;
+          height: auto;
+          min-height: 100%;
+          background-color: white !important;
+          color: #0f172a !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          overflow: visible !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+          color-adjust: exact !important;
+        }
+
+        /* Enforce Fonts in Print */
+        body, .print-area {
+             font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+        }
+        
+        h1, h2, h3, .font-display {
+             font-family: 'Space Grotesk', sans-serif !important;
+        }
+
+        /* Hide UI Elements */
+        app-navbar, .no-print, .glass-card, app-hero, app-text-importer, app-create-form, footer, .toast-container {
+          display: none !important;
+        }
+
+        /* Reset Containers */
+        app-root, app-resume-preview, main {
+          display: block !important;
+          width: 100% !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+
+        /* The Resume Document Itself */
+        .print-area {
+          position: relative !important;
+          width: 210mm !important;
+          min-height: 297mm !important;
+          margin: 0 auto !important;
+          padding: 15mm 20mm !important;
+          background: white !important;
+          color: #0f172a !important;
+          box-shadow: none !important;
+          border: none !important;
+          z-index: 9999;
+          overflow: visible !important;
+        }
+
+        /* Smart Page Breaks */
+        h1, h2, h3, h4 {
+            break-after: avoid !important;
+            page-break-after: avoid !important;
+        }
+        
+        section, .job-entry, .project-entry, li {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+        }
+
+        /* Font Optimization */
+        .print-area * {
+          text-rendering: optimizeLegibility !important;
+          -webkit-font-smoothing: antialiased !important;
+        }
+
+        /* Ensure Colors Print */
+        .text-slate-500, .text-slate-600 { color: #475569 !important; }
+        .text-slate-800, .text-slate-900 { color: #0f172a !important; }
+        
+        /* Preserve "Pills" backgrounds */
+        .bg-gray-100 {
+           background-color: #f1f5f9 !important;
+           border: 1px solid #e2e8f0 !important; 
+        }
+        
+        /* Border Visibility */
+        .border-b, .border-slate-900, .border-gray-200 {
+          border-color: #cbd5e1 !important;
+          border-style: solid !important;
+        }
+
+        /* Remove web-only visual effects */
+        .animate-blob, .absolute-bg, .shadow-2xl, .shadow-lg, .animate-spin { display: none !important; box-shadow: none !important; }
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "rxjs": "https://esm.sh/rxjs@^7.8.2?conditions=es2015",
+    "rxjs/operators": "https://esm.sh/rxjs@^7.8.2/operators?conditions=es2015",
+    "rxjs/ajax": "https://esm.sh/rxjs@^7.8.2/ajax?conditions=es2015",
+    "rxjs/webSocket": "https://esm.sh/rxjs@^7.8.2/webSocket?conditions=es2015",
+    "rxjs/testing": "https://esm.sh/rxjs@^7.8.2/testing?conditions=es2015",
+    "rxjs/fetch": "https://esm.sh/rxjs@^7.8.2/fetch?conditions=es2015",
+    "@angular/common": "https://esm.sh/@angular/common@^21.0.6?external=rxjs",
+    "@google/genai": "https://esm.sh/@google/genai@^1.34.0?external=rxjs",
+    "@angular/platform-browser": "https://esm.sh/@angular/platform-browser@^21.0.6?external=rxjs",
+    "@angular/forms": "https://esm.sh/@angular/forms@^21.0.6?external=rxjs",
+    "@angular/compiler": "https://esm.sh/@angular/compiler@^21.0.6?external=rxjs",
+    "@angular/core": "https://esm.sh/@angular/core@^21.0.6?external=rxjs"
+  }
+}
+</script>
+</head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>
